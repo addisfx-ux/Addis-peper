@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Addis Paper 🥇</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; }
+  body { background:linear-gradient(180deg,#0d1117 0%,#111827 100%); color:#e6edf3;
+         padding:15px; min-height:100vh; }
+  h1 { text-align:center; font-size:26px; color:#ffd700; text-shadow:0 0 20px rgba(255,215,0,.4); }
+
+  /* ===== DASHBOARD / PRICE CARD ===== */
+  .dashboard { background:linear-gradient(135deg,#1a1f2e,#232936); border:1px solid #30363d;
+               border-radius:16px; padding:20px; margin-top:15px; text-align:center;
+               box-shadow:0 8px 30px rgba(0,0,0,.5); }
+  .price-label { font-size:12px; letter-spacing:2px; color:#8b949e; text-transform:uppercase; }
+  .price { font-size:42px; font-weight:bold; color:#ffd700; margin:8px 0;
+           font-variant-numeric:tabular-nums; }
+  .change { font-size:15px; font-weight:bold; padding:4px 14px; border-radius:20px; display:inline-block; }
+  .up   { background:rgba(35,134,54,.2); color:#3fb950; border:1px solid #238636; }
+  .down { background:rgba(248,81,73,.2); color:#f85149; border:1px solid #f85149; }
+  .stats { display:flex; justify-content:space-around; margin-top:18px; gap:10px; flex-wrap:wrap; }
+  .stat { background:#161b22; border-radius:10px; padding:10px 14px; flex:1; min-width:90px;
+          border:1px solid #21262d; }
+  .stat .v { font-size:16px; font-weight:bold; color:#58a6ff; }
+  .stat .l { font-size:10px; color:#8b949e; margin-top:3px; }
+  .live-dot { display:inline-block; width:8px; height:8px; border-radius:50%;
+              background:#3fb950; animation:pulse 1.5s infinite; margin-right:5px; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+  #pstatus { font-size:11px; color:#8b949e; margin-top:10px; }
+
+  /* Countdown */
+  #countdown { background:#1c2333; border:2px solid #ffd700; border-radius:12px;
+               padding:14px; text-align:center; margin:15px 0; display:none;
+               box-shadow:0 0 15px rgba(255,215,0,.25); }
+  #cd-title { font-size:13px; font-weight:bold; color:#ffd700; }
+  #cd-time { font-size:28px; font-weight:bold; letter-spacing:2px; margin:6px 0; }
+  #cd-sub { font-size:11px; color:#8b949e; }
+  .urgent { animation:redpulse 1s infinite !important; border-color:#f85149 !important; }
+  @keyframes redpulse { 0%,100%{box-shadow:0 0 5px rgba(248,81,73,.4);} 50%{box-shadow:0 0 25px rgba(248,81,73,.95);} }
+
+  /* Tabs */
+  .tabs { display:flex; gap:8px; margin-bottom:15px; }
+  .tab { flex:1; padding:11px; background:#161b22; border:1px solid #30363d; border-radius:10px;
+         text-align:center; cursor:pointer; font-weight:bold; font-size:13px; transition:.2s; }
+  .tab.active { background:linear-gradient(135deg,#ffd700,#ffb700); color:#000; box-shadow:0 0 12px rgba(255,215,0,.35); }
+
+  /* Events */
+  .event { background:#161b22; border-left:4px solid #f85149; border-radius:10px;
+           padding:12px; margin-bottom:10px; }
+  .event.med { border-left-color:#d29922; }
+  .event.today { background:#1c2333; box-shadow:0 0 8px rgba(255,215,0,.25); }
+  .time { color:#58a6ff; font-size:13px; font-weight:bold; }
+  .title { font-size:15px; font-weight:bold; margin:4px 0; }
+  .cur { font-size:12px; color:#8b949e; }
+  .impact { font-size:11px; padding:2px 8px; border-radius:10px; background:#f85149; display:inline-block; }
+  .med .impact { background:#d29922; }
+  .analysis { font-size:12px; color:#8b949e; margin-top:6px; line-height:1.4; }
+  #status { text-align:center; font-size:12px; color:#58a6ff; margin-bottom:10px; }
+
+  /* Cards & forms */
+  .card { background:#161b22; border:1px solid #30363d; border-radius:14px; padding:14px; margin-bottom:12px; }
+  .card h3 { color:#ffd700; font-size:14px; margin-bottom:8px; }
+  select, button { width:100%; padding:12px; margin-top:8px; border-radius:10px; border:none; font-size:14px;
+                   background:#21262d; color:#e6edf3; }
+  button { background:linear-gradient(135deg,#238636,#2ea043); color:#fff; font-weight:bold; cursor:pointer; }
+  button:active { transform:scale(.98); }
+  #result { white-space:pre-wrap; font-size:13px; line-height:1.5; color:#c9d1d9; }
+  .hidden { display:none; }
+  .refresh { text-align:center; margin-top:10px; }
+  .refresh button { width:auto; padding:8px 24px; background:#21262d; border:1px solid #30363d; color:#58a6ff; }
+</style>
+</head>
+<body>
+
+<h1>📰 Addis Paper</h1>
+
+<!-- ===== LIVE GOLD PRICE DASHBOARD ===== -->
+<div class="dashboard">
+  <div class="price-label"><span class="live-dot"></span>LIVE GOLD PRICE · XAU/USD</div>
+  <div class="price" id="goldPrice">$ ----.--</div>
+  <div class="change" id="goldChange">Loading…</div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="sHigh">—</div><div class="l">Day High</div></div>
+    <div class="stat"><div class="v" id="sLow">—</div><div class="l">Day Low</div></div>
+    <div class="stat"><div class="v" id="sChg">—</div><div class="l">Change</div></div>
+  </div>
+  <div id="pstatus">Connecting to price feed…</div>
+</div>
+
+<!-- COUNTDOWN -->
+<div id="countdown">
+  <div id="cd-title"></div>
+  <div id="cd-time">--:--:--</div>
+  <div id="cd-sub"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('news',this)">🔴 Red Folder</div>
+  <div class="tab" onclick="showTab('analysis',this)">📊 Analysis</div>
+  <div class="tab" onclick="showTab('rules',this)">📌 Rules</div>
+</div>
+
+<div id="news" class="hidden"></div>
+<div id="status">Loading live calendar…</div>
+
+<div id="analysis" class="hidden">
+  <div class="card">
+    <h3>🔔 Alert Settings</h3>
+    <select id="alertLead">
+      <option value="30">⏰ 30 minutes before</option>
+      <option value="15" selected>⏰ 15 minutes before</option>
+      <option value="5">⏰ 5 minutes before</option>
+      <option value="1">⏰ 1 minute before</option>
+    </select>
+    <button onclick="enableAlerts()">🔔 Enable Alerts</button>
+    <div id="alertStatus" style="font-size:12px;color:#8b949e;margin-top:8px;"></div>
+  </div>
+  <div class="card">
+    <h3>Fundamental Analysis Tool</h3>
+    Select the latest data outcome:
+    <select id="indicator">
+      <option value="usdinflation">🇺🇸 US CPI / Inflation</option>
+      <option value="nfp">🇺🇸 NFP / Jobs Data</option>
+      <option value="fed">🏦 Fed Rate Decision</option>
+      <option value="gdp">📈 US GDP</option>
+      <option value="geopolitical">🌍 Geopolitical Tension</option>
+      <option value="dollar">💵 Dollar Index (DXY)</option>
+      <option value="goldetf">🏦 Central Bank Gold Buying</option>
+    </select>
+    <select id="outcome">
+      <option value="above">Higher than expected</option>
+      <option value="below">Lower than expected</option>
+      <option value="inline">In line with expectations</option>
+    </select>
+    <button onclick="analyze()">Analyze Impact on Gold</button>
+    <div id="result"></div>
+  </div>
+</div>
+
+<div id="rules" class="hidden">
+  <div class="card">
+    <h3>📌 Key Rules to Remember</h3>
+    <p style="font-size:13px;line-height:1.8">
+      • Gold moves inversely with the USD & real yields<br>
+      • Hot inflation → hawkish Fed → bearish gold short-term<br>
+      • Weak jobs → rate-cut bets → bullish gold<br>
+      • War/crisis → safe-haven demand → bullish gold<br>
+      • Strong DXY = weak gold | Weak DXY = strong gold<br>
+      • ⚠️ Wait 5–15 min after red news before entering trades<br>
+      • Never trade right at news release — spreads explode!<br>
+      • Risk only 1–2% per trade
+    </p>
+  </div>
+</div>
+
+<div class="refresh"><button onclick="loadAll()">🔄 Refresh All</button></div>
+
+<script>
+const PROXIES = [
+  u => u,
+  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  u => "https://corsproxy.io/?" + encodeURIComponent(u),
+];
+const FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
+const PRICE_FEEDS = [
+  "https://data-asg.goldprice.org/dbXRates/USD",
+  "https://api.gold-api.com/price/XAU"
+];
+let events = [], alertsOn=false, alertedIds=new Set();
+try{ alertedIds = new Set(JSON.parse(localStorage.getItem("addispaper_alerted")||"[]")); }catch(e){}
+
+/* ================= PRICE ================= */
+let lastPrice = null;
+
+async function loadPrice(){
+  const ps = document.getElementById('pstatus');
+  for(let i=0;i<PRICE_FEEDS.length;i++){
+    for(const p of PROXIES){
+      try{
+        const res = await fetch(p(PRICE_FEEDS[i]));
+        if(!res.ok) throw 0;
+        const d = await res.json();
+        let price=null, prevClose=null;
+        if(d.items && d.items[0]){
+          price = d.items[0].xauPrice;
+          prevClose = d.items[0].chgXau ? d.items[0].xauPrice - d.items[0].chgXau : null;
+        } else if(d.price){
+          price = parseFloat(d.price);
+          prevClose = parseFloat(d.prev_close_price)||null;
+        }
+        if(!price) continue;
+        renderPrice(price, prevClose);
+        return;
+      }catch(e){}
+    }
+  }
+  ps.textContent = "⚠️ Price feed unavailable — tap Refresh.";
+}
+
+function renderPrice(price, prevClose){
+  document.getElementById('goldPrice').textContent = "$" + price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const el = document.getElementById('goldChange');
+  const chgEl = document.getElementById('sChg');
+
+  if(prevClose && lastPrice===null){} // first load
+  const diff = prevClose!==null ? price - prevClose : null;
+  const diffPct = diff!==null ? (diff/prevClose*100) : null;
+
+  if(diff!==null){
+    const up = diff>=0;
+    el.className = "change "+(up?'up':'down');
+    el.textContent = (up?'▲ +':'▼ ') + diff.toFixed(2) + " ("+(up?'+':'')+diffPct.toFixed(2)+"%) today";
+    chgEl.textContent = (up?'+':'') + diff.toFixed(2);
+    chgEl.style.color = up?'#3fb950':'#f85149';
+  } else {
+    el.className="change up"; el.textContent="● Live";
+  }
+  document.getElementById('pstatus').textContent = "✅ Live • updated " + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  lastPrice = price;
+}
+
+/* ================= CALENDAR ================= */
+function hintFor(title){
+  const t = title.toLowerCase();
+  if(t.includes("cpi")||t.includes("inflation")) return "Hot CPI → hawkish Fed → bearish gold. Cool CPI → bullish gold.";
+  if(t.includes("payroll")||t.includes("employment")||t.includes("unemployment")) return "Strong jobs → USD up → bearish gold. Weak jobs → bullish gold.";
+  if(t.includes("rate decision")||t.includes("fomc")||t.includes("fed")) return "THE big one for gold. Hawkish = bearish, dovish/cut = bullish.";
+  if(t.includes("gdp")) return "Strong GDP supports USD → mild bearish pressure on gold.";
+  if(t.includes("powell")||t.includes("speech")||t.includes("testimony")) return "Watch tone on rates/inflation. Hawkish words = gold down.";
+  if(t.includes("retail sales")) return "Strong consumer data → USD up → bearish gold.";
+  if(t.includes("pmi")) return "Above 50 = expansion → USD support → bearish bias.";
+  return "Monitor actual vs forecast closely.";
+}
+
+async function loadNews(){
+  document.getElementById('status').textContent = "Loading live calendar…";
+  let data=null, pi=0;
+  while(pi<PROXIES.length){
+    try{
+      const res = await fetch(PROXIES[pi](FEED));
+      if(!res.ok) throw 0;
+      data = await res.json(); break;
+    }catch(e){ pi++; }
+  }
+  if(!data){ document.getElementById('status').textContent="❌ Calendar failed — tap Refresh."; return; }
+  const now = new Date();
+  events = data.filter(e=> e.country==="USD" && ["High","Medium"].includes(e.impact))
+    .map(e=>({...e, ts:new Date(e.date.replace(" ","T")).getTime()}))
+    .sort((a,b)=>a.ts-b.ts);
+  renderEvents(now);
+  const nx = events.find(e=>e.ts>now && e.impact==="High");
+  document.getElementById('status').textContent =
+    "✅ Live calendar loaded" + (nx? " • Next 🔴: "+nx.title : "");
+}
+
+function renderEvents(now){
+  document.getElementById('news').innerHTML = events.map(e=>{
+    const d = new Date(e.ts), past=e.ts<now,
+          today=d.toDateString()===now.toDateString(), imp=e.impact==="High"?"HIGH":"MED";
+    return `<div class="event imp===′MED′?′med′:′′{imp==='MED'?'med':''}imp===′MED′?′med′:′′{today&&!past?'today':''}" style="${past?'opacity:.45':''}">
+      <span class="impact">${imp==='HIGH'?'🔴 HIGH IMPACT':'🟡 MEDIUM'}</span>
+      ${past?'<span class="impact" style="background:#484f58;margin-left:5px;">DONE</span>':''}
+      ${today&&!past?'<span class="impact" style="background:#ffd700;color:#000;margin-left:5px;">TODAY</span>':''}
+      <div class="title">${e.title}</div>
+      <div class="time">d.toLocaleDateString()•{d.toLocaleDateString()} •d.toLocaleDateString()•{d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} (your time)</div>
+      <div class="cur">Forecast: e.forecast∣∣"—"∣Prev:{e.forecast||"—"} | Prev:e.forecast∣∣"—"∣Prev:{e.previous||"—"}${e.actual?" | Actual: "+e.actual:""}</div>
+      <div class="analysis">💡 ${hintFor(e.title)}</div></div>`;
+  }).join('');
+}
+
+/* ================= COUNTDOWN & ALERTS ================= */
+function updateCountdown(){
+  if(!events.length) return;
+  const b=document.getElementById('countdown'), now=Date.now();
+  const next=events.find(e=>e.ts>now&&e.impact==="High");
+  if(!next){
+    b.style.display="block"; b.classList.remove('urgent');
+    document.getElementById('cd-title').textContent="✅ No more 🔴 HIGH events this week";
+    document.getElementById('cd-time').textContent="—"; document.getElementById('cd-sub').textContent="";
+    return;
+  }
+  let s=Math.floor((next.ts-now)/1000);
+  const days=Math.floor(s/86400); s%=86400;
+  const h=Math.floor(s/3600), m=Math.floor(s%3600/60), sec=s%60;
+  const pad=n=>String(n).padStart(2,'0');
+  b.style.display="block";
+  document.getElementById('cd-title').textContent="⏳ NEXT 🔴 EVENT: "+next.title;
+  document.getElementById('cd-time').textContent=(days?days+"d ":"")+pad(h)+":"+pad(m)+":"+pad(sec);
+  document.getElementById('cd-sub').textContent=new Date(next.ts).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})+" your time • Forecast: "+(next.forecast||"—");
+  b.classList.toggle('urgent',(next.ts-now)<15*60000);
+  checkAlert(next);
+}
+
+function beep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    [0,.3,.6].forEach(t=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value=880; o.type="square";
+      g.gain.setValueAtTime(.15,ctx.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.25);
+      o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+.25);
+    });
+  }catch(e){}
+}
+
+function enableAlerts(){
+  alertsOn=true; localStorage.setItem("addis_alerts_on","1");
+  document.getElementById('alertStatus').textContent="🔔 Alerts ON — warning "+document.getElementById('alertLead').value+" min before each 🔴 event.";
+  if("Notification" in window && Notification.permission==="default") Notification.requestPermission();
+  beep();
+}
+if(localStorage.getItem("addis_alerts_on")==="1"){ alertsOn=true;
+  document.getElementById('alertStatus').textContent="🔔 Alerts active."; }
+
+function checkAlert(n){
+  if(!alertsOn) return;
+  const lead=parseInt(document.getElementById('alertLead').value), now=Date.now();
+  const key=n.title+n.date;
+  if(!alertedIds.has(key)&&n.ts-now<=lead*60000&&n.ts-now>0){
+    alertedIds.add(key);
+    localStorage.setItem("addispaper_alerted",JSON.stringify([...alertedIds]));
+    const msg=`🔴 leadMINALERT!\n{lead} MIN ALERT!\nleadMINALERT!\n{n.title}\nPrepare for gold volatility!`;
+    beep(); if(navigator.vibrate) navigator.vibrate([300,100,300]);
+    if("Notification" in window&&Notification.permission==="granted")
+      new Notification("🥇 Addis Paper",{body:msg});
+    else{
+      const st=document.getElementById('alertStatus');
+      st.textContent=msg; st.style.color="#f85149";
+    }
+  }
+}
+
+/* ================= UI HELPERS ================= */
+function showTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['news','analysis','rules'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function analyze(){
+  const i=document.getElementById('indicator').value,o=document.getElementById('outcome').value;
+  document.getElementById('result').textContent={
+   usdinflation:{above:"📉 BEARISH GOLD\nHot CPI → Fed stays tight → USD up.",below:"📈 BULLISH GOLD\nCool CPI → cut hopes rise → gold rallies.",inline:"➡️ NEUTRAL — priced in."},
+   nfp:{above:"📉 BEARISH GOLD\nStrong jobs → hawkish Fed.",below:"📈 BULLISH GOLD\nWeak jobs → cut bets ↑.",inline:"➡️ NEUTRAL — check wages."},
+   fed:{above:"📉 BEARISH GOLD\nHawkish tone.",below:"📈 BULLISH GOLD\nDovish / cut signal.",inline:"➡️ NEUTRAL — watch presser."},
+   gdp:{above:"📉 Slightly bearish.",below:"📈 Slightly bullish.",inline:"➡️ NEUTRAL"},
+   geopolitical:{above:"⚠️ Escalation = 📈 BULLISH (safe haven). De-escalation = 📉 Bearish.",below:"➡️ Neutral",inline:"➡️ Neutral"},
+   dollar:{above:"📉 BEARISH GOLD\nDXY up = gold down.",below:"📈 BULLISH GOLD\nDXY down = gold up.",inline:"➡️ NEUTRAL"},
+   goldetf:{above:"📈 BULLISH\nCB buying supports price.",below:"📉 Slightly bearish.",inline:"➡️ NEUTRAL"}
+  }[i][o];
+}
+
+function loadAll(){ loadNews(); loadPrice(); }
+
+/* START */
+showTab('news',document.querySelector('.tab'));
+loadAll();
+setInterval(loadNews,15*60*1000);
+setInterval(loadPrice,60*1000);       // price every minute
+setInterval(updateCountdown,1000);
+</script>
+</body>
+</html>
